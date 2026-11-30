@@ -113,17 +113,21 @@
 
         <div class="glass rounded-2xl p-4 md:p-6 overflow-hidden flex flex-col shadow-sm">
             <div class="flex flex-wrap justify-between items-center mb-4 gap-3">
-                <div class="flex space-x-2">
+                <div class="flex flex-wrap gap-2">
                     <button onclick="fetchData()" class="bg-emerald-50 text-emerald-600 hover:bg-emerald-100 border border-emerald-200 px-3 py-1.5 rounded-lg text-sm font-medium transition flex items-center">
                         🔄 รีเฟรชข้อมูล
                     </button>
-                    <!-- ปุ่มดาวน์โหลด CSV จะแสดงเฉพาะตอนเป็น Admin -->
+                    <!-- ปุ่มเพิ่มรายชื่อ -->
+                    <button onclick="openAddModal()" class="bg-blue-50 text-blue-600 hover:bg-blue-100 border border-blue-200 px-3 py-1.5 rounded-lg text-sm font-medium transition flex items-center">
+                        ➕ เพิ่มรายชื่อ
+                    </button>
+                    <!-- ปุ่มดาวน์โหลด CSV (เฉพาะ Admin) -->
                     <button id="downloadBtn" onclick="downloadCSV()" class="bg-indigo-50 text-indigo-600 hover:bg-indigo-100 border border-indigo-200 px-3 py-1.5 rounded-lg text-sm font-medium transition flex items-center hidden">
                         📥 ดาวน์โหลดไฟล์ CSV
                     </button>
                 </div>
                 <div class="text-sm text-gray-500 bg-white/60 px-3 py-1.5 rounded-lg border border-gray-200">
-                    💡 ข้อมูลจะถูกบันทึกอัตโนมัติเมื่อท่านคลิกเลือกเช็คอินหรือบันทึกการแก้ไข
+                    💡 ข้อมูลจะบันทึกอัตโนมัติเมื่อท่านติ๊กเช็คอินหรือบันทึกข้อมูล
                 </div>
             </div>
 
@@ -148,16 +152,16 @@
         </div>
     </div>
 
-    <!-- Modal สำหรับแก้ไขข้อมูล (เห็นทั้ง Admin และ User) -->
+    <!-- Modal สำหรับเพิ่ม/แก้ไขข้อมูล -->
     <div id="editModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-40 hidden flex justify-center items-center p-4">
         <div class="bg-white rounded-2xl p-6 w-full max-w-md shadow-2xl transform transition-all">
-            <h2 class="text-xl font-bold mb-4 text-gray-800 border-b pb-2">✏️ แก้ไขข้อมูลผู้เข้าร่วม</h2>
+            <h2 id="modalTitle" class="text-xl font-bold mb-4 text-gray-800 border-b pb-2">✏️ จัดการข้อมูลผู้เข้าร่วม</h2>
             <input type="hidden" id="editRowNumber">
             
             <div class="space-y-3 mb-6">
                 <div>
                     <label class="block text-xs font-medium text-gray-500 mb-1">Company / BU</label>
-                    <input type="text" id="editCompany" class="w-full p-2.5 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-400 focus:outline-none">
+                    <input type="text" id="editCompany" placeholder="เช่น TLC, BMT" class="w-full p-2.5 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-400 focus:outline-none">
                 </div>
                 <div>
                     <label class="block text-xs font-medium text-gray-500 mb-1">ชื่อ-นามสกุล</label>
@@ -182,7 +186,7 @@
             <div class="flex justify-end space-x-3">
                 <button onclick="closeModal()" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg font-medium transition">ยกเลิก</button>
                 <button onclick="saveEdit()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition flex items-center shadow-md">
-                    💾 บันทึกการแก้ไข
+                    💾 บันทึกข้อมูล
                 </button>
             </div>
         </div>
@@ -195,7 +199,7 @@
     </div>
 
     <script>
-        // ลิงก์ API ของ Google Apps Script ของคุณ
+        // ลิงก์ API เดิมของคุณ
         const API_URL = "https://script.google.com/macros/s/AKfycbw33VJih32-ljswr5tVsTQvXAmZtBIjmuSqH-yzBFZ8g380g383H1sBdJ9PmowqUbjtUw/exec";
         
         let allData = [];
@@ -236,7 +240,6 @@
             }, 3000);
         }
 
-        // --- ระบบ Login ---
         function loginAsAdmin() {
             const user = document.getElementById('username').value;
             const pass = document.getElementById('password').value;
@@ -245,7 +248,7 @@
                 currentRole = 'admin';
                 document.getElementById('loginPage').classList.add('hidden');
                 document.getElementById('dashboardPage').classList.remove('hidden');
-                document.getElementById('downloadBtn').classList.remove('hidden'); // โชว์ปุ่มโหลด CSV
+                document.getElementById('downloadBtn').classList.remove('hidden');
                 document.getElementById('viewStatus').innerHTML = '👑 มุมมอง: <b>ผู้ดูแลระบบ (Admin)</b> - แสดงข้อมูลทั้งหมด';
                 fetchData();
             } else {
@@ -263,7 +266,7 @@
             currentBU = bu;
             document.getElementById('loginPage').classList.add('hidden');
             document.getElementById('dashboardPage').classList.remove('hidden');
-            document.getElementById('downloadBtn').classList.add('hidden'); // ซ่อนปุ่มโหลด CSV
+            document.getElementById('downloadBtn').classList.add('hidden');
             document.getElementById('viewStatus').innerHTML = `👥 มุมมอง: <b>ทีมงาน</b> (กำลังแสดงและจัดการเฉพาะกลุ่ม: ${bu})`;
             fetchData();
         }
@@ -274,12 +277,10 @@
             document.getElementById('username').value = '';
             document.getElementById('password').value = '';
             document.getElementById('buSelect').value = '';
-            
             document.getElementById('dashboardPage').classList.add('hidden');
             document.getElementById('loginPage').classList.remove('hidden');
         }
 
-        // --- ดึงข้อมูลจาก Google Sheets ---
         async function fetchData() {
             showLoading();
             try {
@@ -298,16 +299,13 @@
             hideLoading();
         }
 
-        // --- แสดงผลตาราง ---
         function renderTable() {
             const tbody = document.getElementById('tableBody');
             tbody.innerHTML = '';
             
             let displayData = allData;
-            
-            // กรองข้อมูลถ้าเป็น User ธรรมดา
             if (currentRole === 'user' && currentBU !== '') {
-                displayData = allData.filter(item => item.Company && item.Company.includes(currentBU));
+                displayData = allData.filter(item => item.Company && String(item.Company).includes(currentBU));
             }
 
             if(displayData.length === 0) {
@@ -319,16 +317,13 @@
                 const tr = document.createElement('tr');
                 tr.className = 'border-b border-gray-100 hover:bg-gray-50 transition duration-150';
                 
-                // เช็คสถานะ
                 const isCheckedStr = String(person.IsChecked).toUpperCase();
                 const isChecked = (isCheckedStr === 'TRUE');
                 
-                // ตอนนี้ทั้ง User และ Admin สามารถเช็คอินได้
                 const statusHtml = `<input type="checkbox" ${isChecked ? 'checked' : ''} 
                               onchange="toggleCheckin(${person.rowNumber}, this.checked)"
                               class="w-6 h-6 text-blue-600 rounded border-gray-300 focus:ring-blue-500 cursor-pointer shadow-sm">`;
 
-                // ปุ่มจัดการ ก็เปิดให้ทุกคนที่เข้ามาหน้านี้กดได้
                 const actionHtml = `
                     <button onclick='openEditModal(${JSON.stringify(person).replace(/'/g, "&#39;")})' 
                         class="bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200 px-3 py-1 rounded shadow-sm text-xs font-semibold transition">
@@ -349,7 +344,6 @@
             });
         }
 
-        // --- อัปเดตสถานะเช็คอินไป Google Sheets ---
         async function toggleCheckin(rowNumber, isChecked) {
             showLoading();
             try {
@@ -374,7 +368,28 @@
             hideLoading();
         }
 
-        // --- ระบบแก้ไขข้อมูล ---
+        // --- เพิ่มรายชื่อใหม่ ---
+        function openAddModal() {
+            document.getElementById('editRowNumber').value = 'new';
+            
+            // ช่วยเติมชื่อ BU ให้อัตโนมัติถ้าเป็นโหมดทีมงาน
+            const companyInput = document.getElementById('editCompany');
+            if (currentRole === 'user' && currentBU) {
+                companyInput.value = currentBU;
+            } else {
+                companyInput.value = '';
+            }
+
+            document.getElementById('editName').value = '';
+            document.getElementById('editNickname').value = '';
+            document.getElementById('editPosition').value = '';
+            document.getElementById('editEmail').value = '';
+            
+            document.getElementById('modalTitle').innerHTML = '➕ เพิ่มรายชื่อผู้เข้าร่วมใหม่';
+            document.getElementById('editModal').classList.remove('hidden');
+        }
+
+        // --- แก้ไขรายชื่อเดิม ---
         function openEditModal(person) {
             document.getElementById('editRowNumber').value = person.rowNumber;
             document.getElementById('editCompany').value = person.Company || '';
@@ -383,6 +398,7 @@
             document.getElementById('editPosition').value = person.Position || '';
             document.getElementById('editEmail').value = person.Email || '';
             
+            document.getElementById('modalTitle').innerHTML = '✏️ แก้ไขข้อมูลผู้เข้าร่วม';
             document.getElementById('editModal').classList.remove('hidden');
         }
 
@@ -391,10 +407,12 @@
         }
 
         async function saveEdit() {
-            const rowNumber = parseInt(document.getElementById('editRowNumber').value);
+            const rowVal = document.getElementById('editRowNumber').value;
+            const isNew = (rowVal === 'new');
+            
             const updatedData = {
-                action: 'editData',
-                rowNumber: rowNumber,
+                action: isNew ? 'addData' : 'editData',
+                rowNumber: isNew ? null : parseInt(rowVal),
                 company: document.getElementById('editCompany').value,
                 name: document.getElementById('editName').value,
                 nickname: document.getElementById('editNickname').value,
@@ -413,39 +431,26 @@
                 const result = await response.json();
                 
                 if (result.status === 'success') {
-                    showAlert('อัปเดตข้อมูลสำเร็จ');
-                    // อัปเดตข้อมูลในหน้าเว็บโดยไม่ต้องโหลดใหม่
-                    const index = allData.findIndex(item => item.rowNumber === rowNumber);
-                    if(index !== -1) {
-                        allData[index].Company = updatedData.company;
-                        allData[index].Name = updatedData.name;
-                        allData[index].Nickname = updatedData.nickname;
-                        allData[index].Position = updatedData.position;
-                        allData[index].Email = updatedData.email;
-                        renderTable();
-                    }
+                    showAlert(isNew ? 'เพิ่มรายชื่อสำเร็จ' : 'อัปเดตข้อมูลสำเร็จ');
+                    // ต้องดึงข้อมูลใหม่ทั้งหมด เพื่อให้เรียงลำดับและได้เลขแถว(Row)ที่ถูกต้องจาก Sheets
+                    fetchData();
                 }
             } catch (error) {
                 showAlert('เกิดข้อผิดพลาดในการบันทึก กรุณาลองใหม่', 'error');
                 fetchData();
             }
-            hideLoading();
         }
 
-        // --- ฟังก์ชันดาวน์โหลดเป็นไฟล์ CSV (เฉพาะ Admin) ---
         function downloadCSV() {
             if (allData.length === 0) {
                 showAlert('ไม่มีข้อมูลสำหรับดาวน์โหลด', 'warning');
                 return;
             }
 
-            // ใส่ \uFEFF (BOM) เพื่อให้ Excel อ่านภาษาไทยได้ถูกต้อง
             let csvContent = "\uFEFFสถานะ,BU,ชื่อ-นามสกุล,ชื่อเล่น,ตำแหน่ง,อีเมล\n";
             
             allData.forEach(row => {
                 const isCheckedStr = String(row.IsChecked).toUpperCase() === 'TRUE' ? 'เข้าร่วมแล้ว' : 'ยังไม่เข้าร่วม';
-                
-                // ใช้เครื่องหมายคำพูดครอบกันกรณีมีลูกน้ำในข้อมูล
                 const company = `"${row.Company || ''}"`;
                 const name = `"${row.Name || ''}"`;
                 const nickname = `"${row.Nickname || ''}"`;
@@ -455,7 +460,6 @@
                 csvContent += `${isCheckedStr},${company},${name},${nickname},${position},${email}\n`;
             });
 
-            // สร้างไฟล์และสั่งดาวน์โหลด
             const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
             const url = URL.createObjectURL(blob);
             const link = document.createElement("a");
