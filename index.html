@@ -3,453 +3,438 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ระบบตรวจสอบรายชื่อผู้เข้าร่วมงานเกษียณ</title>
-    
-    <!-- นำเข้า Tailwind CSS สำหรับตกแต่งความสวยงาม -->
+    <title>ระบบเช็คอิน งานเกษียณอายุ</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    
-    <!-- นำเข้า FontAwesome สำหรับไอคอน -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    
-    <!-- นำเข้า React และ Babel สำหรับการทำงานของระบบ -->
-    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
-    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
-
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <style>
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body {
+            font-family: 'Prompt', sans-serif;
+            background: linear-gradient(135deg, #fdfbfb 0%, #ebedee 100%);
+            min-height: 100vh;
+        }
+        .glass {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.1);
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* Loader */
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3b82f6;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
     </style>
 </head>
-<body class="bg-gray-50 min-h-screen">
-    <div id="root"></div>
+<body class="p-4 md:p-8 text-gray-800">
 
-    <script type="text/babel">
-        const { useState, useMemo, useEffect } = React;
+    <!-- Loading Screen -->
+    <div id="loadingScreen" class="fixed inset-0 bg-white/80 backdrop-blur-sm z-50 flex flex-col justify-center items-center hidden">
+        <div class="loader mb-4"></div>
+        <p class="text-lg font-semibold text-blue-600 animate-pulse">กำลังซิงค์ข้อมูลกับ Google Sheets...</p>
+    </div>
 
-        // ข้อมูลพนักงานตั้งต้น
-        const initialGuests = [
-            { id: 1, name: 'นายสมชาติ หวำสมนึก', nickname: 'เอ้ อู่สี', position: 'ผู้จัดการศูนย์บริการ', bu: 'BMT', status: 'pending', note: '' },
-            { id: 2, name: 'นายดนัย ตี๋ภิญโญ( น๊อต )', nickname: 'ดนัย', position: 'ผู้จัดการฝ่ายศูนย์บริการและอะไหล่', bu: 'BMT', status: 'pending', note: '' },
-            { id: 3, name: 'นางสาวสายฝน บินดาระ( ฝน )', nickname: 'ฝน อู่สี', position: 'เจ้าหน้าที่ลูกค้าสัมพันธ์', bu: 'BMT', status: 'pending', note: '' },
-            { id: 4, name: 'นางจิติภัสร์ พิพัฒน์คณาพร( ติ๊ก )', nickname: 'ติ้ก', position: 'ผู้ช่วยผู้จัดการทั่วไป', bu: 'TLC', status: 'pending', note: '' },
-            { id: 5, name: 'นางดวงกมล รัตนถาวร( ชมพู่ )', nickname: 'ชมภู่ ผจก cr', position: 'ผู้จัดการส่วนลูกค้าสัมพันธ์', bu: 'TLC', status: 'pending', note: '' },
-            { id: 6, name: 'นายสิทธิชัย ชัยประดิษฐ์( สิทธิ์ )', nickname: 'สิทธิ์', position: 'ที่ปรึกษาการขาย (SC)', bu: 'VPA', status: 'pending', note: '' },
-            { id: 7, name: 'นายพีรพล จันทร์วงษา( บอส )', nickname: 'บอส', position: 'เจ้าหน้าที่การตลาด(อาวุโส)', bu: 'VPA', status: 'pending', note: '' },
-            { id: 8, name: 'นายภมร พงศ์ธรสาธร( เอก )', nickname: 'เอก', position: 'ผู้อำนวยการสายงานขาย', bu: 'LAC', status: 'pending', note: '' },
-            { id: 9, name: 'นายธนทัต เชื้อเงิน( เต๋า )', nickname: 'เต๋า', position: 'ผู้จัดการฝ่ายบริการหลังการขาย', bu: 'BPK', status: 'pending', note: '' }
-        ];
+    <!-- หน้า Login -->
+    <div id="loginPage" class="max-w-md mx-auto mt-10">
+        <div class="glass rounded-2xl p-8 text-center">
+            <h1 class="text-3xl font-bold mb-2 text-blue-800">ระบบตรวจสอบรายชื่อ</h1>
+            <p class="text-gray-500 mb-8">งานเกษียณอายุ ประจำปี 2569</p>
 
-        const BU_LIST = ['BMT', 'TLC', 'VPA', 'LAC', 'BPK'];
+            <!-- สำหรับผู้ใช้งานทั่วไป -->
+            <div class="mb-8 p-6 bg-white/50 rounded-xl border border-gray-200">
+                <h2 class="text-lg font-semibold mb-4 text-gray-700">สำหรับผู้เข้าร่วมงานทั่วไป</h2>
+                <select id="buSelect" class="w-full p-3 rounded-lg border border-gray-300 mb-4 focus:ring-2 focus:ring-blue-400 focus:outline-none bg-white">
+                    <option value="">-- กรุณาเลือก BU ของท่าน --</option>
+                    <option value="BMT">BMT - บริษัท บิซ มอเตอร์ส จำกัด</option>
+                    <option value="TLC">TLC - บริษัท โตโยต้า ลิบรา จำกัด</option>
+                    <option value="VPA">VPA - บริษัท วี.พี. ออโต้ เอ็นเตอร์ไพรส์ จำกัด</option>
+                    <option value="LAC">LAC - บริษัท เลกซัส ออโต้ ซิตี้ จำกัด</option>
+                    <option value="BPK">BPK - บริษัท บิซ พีเค จำกัด</option>
+                    <option value="TRP">TRP - บริษัท ไทยรุ่ง พาร์ทเนอร์ส กรุ๊ป จำกัด</option>
+                </select>
+                <button onclick="loginAsUser()" class="w-full bg-blue-500 hover:bg-blue-600 text-white font-medium py-3 px-4 rounded-lg transition duration-200 shadow-md">
+                    เข้าดูรายชื่อ
+                </button>
+            </div>
 
-        function App() {
-            const [isLoggedIn, setIsLoggedIn] = useState(false);
-            const [role, setRole] = useState(null); // 'user' or 'admin'
-            const [selectedBU, setSelectedBU] = useState('');
+            <div class="relative flex py-5 items-center">
+                <div class="flex-grow border-t border-gray-300"></div>
+                <span class="flex-shrink-0 mx-4 text-gray-400 text-sm">หรือ</span>
+                <div class="flex-grow border-t border-gray-300"></div>
+            </div>
+
+            <!-- สำหรับ Admin -->
+            <div class="p-6 bg-blue-50/50 rounded-xl border border-blue-100">
+                <h2 class="text-lg font-semibold mb-4 text-blue-800">สำหรับผู้ดูแลระบบ (Admin)</h2>
+                <input type="text" id="username" placeholder="Username" class="w-full p-3 rounded-lg border border-gray-300 mb-3 focus:ring-2 focus:ring-blue-400 focus:outline-none bg-white">
+                <input type="password" id="password" placeholder="Password" class="w-full p-3 rounded-lg border border-gray-300 mb-4 focus:ring-2 focus:ring-blue-400 focus:outline-none bg-white">
+                <button onclick="loginAsAdmin()" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-medium py-3 px-4 rounded-lg transition duration-200 shadow-md">
+                    เข้าสู่ระบบ Admin
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- หน้า Dashboard -->
+    <div id="dashboardPage" class="max-w-6xl mx-auto hidden">
+        <div class="flex justify-between items-center mb-6">
+            <div>
+                <h1 class="text-2xl md:text-3xl font-bold text-gray-800">รายชื่อผู้เข้าร่วมงาน</h1>
+                <p id="viewStatus" class="text-blue-600 font-medium mt-1"></p>
+            </div>
+            <button onclick="logout()" class="bg-red-100 text-red-600 hover:bg-red-200 px-4 py-2 rounded-lg font-medium transition duration-200 flex items-center">
+                <span class="mr-2">🚪</span> ออกจากระบบ
+            </button>
+        </div>
+
+        <div class="glass rounded-2xl p-4 md:p-6 overflow-hidden flex flex-col">
+            <div class="flex justify-between items-center mb-4">
+                <div class="flex space-x-2">
+                    <button onclick="fetchData()" class="bg-emerald-50 text-emerald-600 hover:bg-emerald-100 border border-emerald-200 px-3 py-1.5 rounded-lg text-sm font-medium transition flex items-center">
+                        🔄 รีเฟรชข้อมูล
+                    </button>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-gray-100/50 text-gray-600 text-sm border-b border-gray-200">
+                            <th class="p-3 font-semibold rounded-tl-lg">สถานะ</th>
+                            <th class="p-3 font-semibold">BU</th>
+                            <th class="p-3 font-semibold">ชื่อ-นามสกุล</th>
+                            <th class="p-3 font-semibold">ชื่อเล่น</th>
+                            <th class="p-3 font-semibold">ตำแหน่ง</th>
+                            <th class="p-3 font-semibold hidden md:table-cell">อีเมล</th>
+                            <th id="adminHeader" class="p-3 font-semibold rounded-tr-lg hidden text-center">จัดการ (Admin)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody" class="text-sm">
+                        <!-- ข้อมูลจะถูกโหลดมาใส่ที่นี่ -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal สำหรับแก้ไขข้อมูล (เห็นเฉพาะ Admin) -->
+    <div id="editModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-40 hidden flex justify-center items-center p-4">
+        <div class="bg-white rounded-2xl p-6 w-full max-w-md shadow-2xl transform transition-all">
+            <h2 class="text-xl font-bold mb-4 text-gray-800 border-b pb-2">✏️ แก้ไขข้อมูลผู้เข้าร่วม</h2>
+            <input type="hidden" id="editRowNumber">
             
-            // Login State
-            const [adminUser, setAdminUser] = useState('');
-            const [adminPass, setAdminPass] = useState('');
-            const [loginError, setLoginError] = useState('');
-            const [loginTab, setLoginTab] = useState('user'); 
-
-            // App State (โหลดข้อมูลจาก Local Storage ถ้ามี)
-            const [guests, setGuests] = useState(() => {
-                const savedData = localStorage.getItem('retirementData');
-                return savedData ? JSON.parse(savedData) : initialGuests;
-            });
-            const [searchTerm, setSearchTerm] = useState('');
-            const [saveMessage, setSaveMessage] = useState(''); // ข้อความแจ้งเตือนเมื่อบันทึก
-            
-            // New Guest State
-            const [showAddForm, setShowAddForm] = useState(false);
-            const [newGuest, setNewGuest] = useState({ name: '', nickname: '', position: '' });
-
-            const handleUserLogin = () => {
-                if (!selectedBU) {
-                    setLoginError('กรุณาเลือก BU ของท่าน');
-                    return;
-                }
-                setRole('user');
-                setIsLoggedIn(true);
-                setLoginError('');
-            };
-
-            const handleAdminLogin = () => {
-                if (adminUser === 'admin_ther' && adminPass === '12345Ther') {
-                    setRole('admin');
-                    setIsLoggedIn(true);
-                    setLoginError('');
-                } else {
-                    setLoginError('Username หรือ Password ไม่ถูกต้อง');
-                }
-            };
-
-            const handleLogout = () => {
-                setIsLoggedIn(false);
-                setRole(null);
-                setSelectedBU('');
-                setAdminUser('');
-                setAdminPass('');
-                setLoginTab('user');
-            };
-
-            // ฟังก์ชันสำหรับบันทึกข้อมูลลงเครื่อง
-            const handleSaveData = () => {
-                localStorage.setItem('retirementData', JSON.stringify(guests));
-                setSaveMessage('บันทึกข้อมูลเรียบร้อยแล้ว!');
-                
-                // ซ่อนข้อความแจ้งเตือนหลังจาก 3 วินาที
-                setTimeout(() => {
-                    setSaveMessage('');
-                }, 3000);
-            };
-
-            const toggleStatus = (id, newStatus) => {
-                setGuests(guests.map(g => g.id === id ? { ...g, status: newStatus } : g));
-            };
-
-            const updateNote = (id, note) => {
-                setGuests(guests.map(g => g.id === id ? { ...g, note } : g));
-            };
-
-            const handleAddGuest = (e) => {
-                e.preventDefault();
-                if (!newGuest.name) return;
-                
-                const guestToAdd = {
-                    id: Date.now(),
-                    ...newGuest,
-                    bu: role === 'admin' ? selectedBU || 'BMT' : selectedBU,
-                    status: 'checked',
-                    note: 'เพิ่มหน้างาน'
-                };
-                
-                setGuests([...guests, guestToAdd]);
-                setNewGuest({ name: '', nickname: '', position: '' });
-                setShowAddForm(false);
-            };
-
-            const filteredGuests = useMemo(() => {
-                let filtered = guests;
-                if (role === 'user') {
-                    filtered = filtered.filter(g => g.bu === selectedBU);
-                } else if (role === 'admin' && selectedBU) {
-                    filtered = filtered.filter(g => g.bu === selectedBU);
-                }
-                
-                if (searchTerm) {
-                    filtered = filtered.filter(g => 
-                        g.name.includes(searchTerm) || 
-                        (g.nickname && g.nickname.includes(searchTerm))
-                    );
-                }
-                return filtered;
-            }, [guests, selectedBU, searchTerm, role]);
-
-            const stats = useMemo(() => {
-                return {
-                    total: guests.length,
-                    checked: guests.filter(g => g.status === 'checked').length,
-                    issue: guests.filter(g => g.status === 'issue').length,
-                    pending: guests.filter(g => g.status === 'pending').length,
-                };
-            }, [guests]);
-
-            // --------------------------------------------------------
-            // 1. หน้าเข้าสู่ระบบ (Login)
-            // --------------------------------------------------------
-            if (!isLoggedIn) {
-                return (
-                    <div className="min-h-screen flex items-center justify-center p-4">
-                        <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
-                            <div className="bg-blue-600 p-6 text-center text-white">
-                                <h1 className="text-2xl font-bold">งานเกษียณอายุ</h1>
-                                <p className="text-blue-100 mt-2">ระบบตรวจสอบรายชื่อผู้เข้าร่วมงาน</p>
-                            </div>
-
-                            <div className="flex border-b">
-                                <button 
-                                    className={`flex-1 py-3 font-medium ${loginTab === 'user' ? 'text-blue-600 border-b-2 border-blue-600' : 'text-gray-500 hover:text-gray-700'}`}
-                                    onClick={() => setLoginTab('user')}
-                                >
-                                    ผู้ใช้งานทั่วไป (BU)
-                                </button>
-                                <button 
-                                    className={`flex-1 py-3 font-medium ${loginTab === 'admin' ? 'text-blue-600 border-b-2 border-blue-600' : 'text-gray-500 hover:text-gray-700'}`}
-                                    onClick={() => setLoginTab('admin')}
-                                >
-                                    ผู้ดูแลระบบ (Admin)
-                                </button>
-                            </div>
-
-                            <div className="p-6">
-                                {loginError && (
-                                    <div className="mb-4 p-3 bg-red-50 text-red-600 rounded-lg text-sm text-center">
-                                        {loginError}
-                                    </div>
-                                )}
-
-                                {loginTab === 'user' ? (
-                                    <div className="space-y-4">
-                                        <div>
-                                            <label className="block text-sm font-medium text-gray-700 mb-1">เลือก BU ของท่าน</label>
-                                            <select 
-                                                className="w-full border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
-                                                value={selectedBU}
-                                                onChange={(e) => setSelectedBU(e.target.value)}
-                                            >
-                                                <option value="">-- กรุณาเลือก BU --</option>
-                                                {BU_LIST.map(bu => <option key={bu} value={bu}>{bu}</option>)}
-                                            </select>
-                                        </div>
-                                        <button 
-                                            onClick={handleUserLogin}
-                                            className="w-full bg-blue-600 text-white rounded-lg p-3 font-medium hover:bg-blue-700 transition"
-                                        >
-                                            เข้าสู่ระบบ
-                                        </button>
-                                    </div>
-                                ) : (
-                                    <div className="space-y-4">
-                                        <div>
-                                            <label className="block text-sm font-medium text-gray-700 mb-1">Username</label>
-                                            <input 
-                                                type="text" 
-                                                className="w-full border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
-                                                value={adminUser}
-                                                onChange={(e) => setAdminUser(e.target.value)}
-                                                placeholder="admin_ther"
-                                            />
-                                        </div>
-                                        <div>
-                                            <label className="block text-sm font-medium text-gray-700 mb-1">Password</label>
-                                            <input 
-                                                type="password" 
-                                                className="w-full border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
-                                                value={adminPass}
-                                                onChange={(e) => setAdminPass(e.target.value)}
-                                                placeholder="••••••••"
-                                            />
-                                        </div>
-                                        <button 
-                                            onClick={handleAdminLogin}
-                                            className="w-full bg-gray-800 text-white rounded-lg p-3 font-medium hover:bg-gray-900 transition"
-                                        >
-                                            เข้าสู่ระบบสำหรับ Admin
-                                        </button>
-                                    </div>
-                                )}
-                            </div>
-                        </div>
+            <div class="space-y-3 mb-6">
+                <div>
+                    <label class="block text-xs font-medium text-gray-500 mb-1">Company / BU</label>
+                    <input type="text" id="editCompany" class="w-full p-2.5 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-400 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-500 mb-1">ชื่อ-นามสกุล</label>
+                    <input type="text" id="editName" class="w-full p-2.5 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-400 focus:outline-none">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-medium text-gray-500 mb-1">ชื่อเล่น</label>
+                        <input type="text" id="editNickname" class="w-full p-2.5 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-400 focus:outline-none">
                     </div>
-                );
-            }
-
-            // --------------------------------------------------------
-            // 2. หน้าหลัก (Main Application)
-            // --------------------------------------------------------
-            return (
-                <div className="max-w-5xl mx-auto p-4 md:p-6 space-y-6 relative">
-                    
-                    {/* แจ้งเตือนเมื่อบันทึกข้อมูล */}
-                    {saveMessage && (
-                        <div className="fixed top-6 right-6 bg-green-500 text-white px-6 py-3 rounded-lg shadow-xl flex items-center z-50 transition-opacity duration-300">
-                            <i className="fas fa-check-circle text-xl mr-3"></i>
-                            <span className="font-medium">{saveMessage}</span>
-                        </div>
-                    )}
-
-                    {/* Header */}
-                    <div className="bg-white rounded-2xl shadow-sm p-4 md:p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-t-4 border-blue-500">
-                        <div>
-                            <h1 className="text-2xl font-bold text-gray-800">ตรวจสอบรายชื่อผู้เข้าร่วมงาน</h1>
-                            <p className="text-gray-500 mt-1">
-                                {role === 'admin' ? (
-                                    <span className="inline-flex items-center text-blue-600 bg-blue-50 px-2 py-1 rounded-md text-sm font-medium">
-                                        <i className="fas fa-crown mr-1"></i> โหมดผู้ดูแลระบบ (Admin)
-                                    </span>
-                                ) : (
-                                    <span className="font-medium text-blue-600 bg-blue-50 px-3 py-1 rounded-full border border-blue-100">BU: {selectedBU}</span>
-                                )}
-                            </p>
-                        </div>
-                        <button 
-                            onClick={handleLogout}
-                            className="flex items-center px-4 py-2 text-red-600 bg-red-50 hover:bg-red-100 rounded-lg transition text-sm font-medium"
-                        >
-                            <i className="fas fa-sign-out-alt mr-2"></i> ออกจากระบบ
-                        </button>
-                    </div>
-
-                    {/* Admin Dashboard Stats */}
-                    {role === 'admin' && (
-                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                            <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-100">
-                                <div className="text-gray-500 text-sm font-medium mb-1">รายชื่อทั้งหมด</div>
-                                <div className="text-2xl font-bold text-gray-800">{stats.total}</div>
-                            </div>
-                            <div className="bg-white p-4 rounded-xl shadow-sm border border-green-100 bg-green-50/30">
-                                <div className="text-green-600 text-sm font-medium mb-1">มางานแล้ว</div>
-                                <div className="text-2xl font-bold text-green-600">{stats.checked}</div>
-                            </div>
-                            <div className="bg-white p-4 rounded-xl shadow-sm border border-red-100 bg-red-50/30">
-                                <div className="text-red-600 text-sm font-medium mb-1">ติดแก้ไข</div>
-                                <div className="text-2xl font-bold text-red-600">{stats.issue}</div>
-                            </div>
-                            <div className="bg-white p-4 rounded-xl shadow-sm border border-yellow-100 bg-yellow-50/30">
-                                <div className="text-yellow-600 text-sm font-medium mb-1">รอตรวจสอบ</div>
-                                <div className="text-2xl font-bold text-yellow-600">{stats.pending}</div>
-                            </div>
-                        </div>
-                    )}
-
-                    {/* Search & Actions */}
-                    <div className="flex flex-col md:flex-row gap-4 justify-between items-center bg-white p-4 rounded-xl shadow-sm border border-gray-100">
-                        <div className="flex flex-1 gap-4 w-full">
-                            <div className="relative flex-1 max-w-md">
-                                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400">
-                                    <i className="fas fa-search"></i>
-                                </div>
-                                <input
-                                    type="text"
-                                    placeholder="ค้นหาชื่อ หรือ ชื่อเล่น..."
-                                    className="w-full pl-10 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition"
-                                    value={searchTerm}
-                                    onChange={(e) => setSearchTerm(e.target.value)}
-                                />
-                            </div>
-                            {role === 'admin' && (
-                                <select 
-                                    className="border border-gray-200 bg-gray-50 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-blue-500 outline-none transition"
-                                    value={selectedBU}
-                                    onChange={(e) => setSelectedBU(e.target.value)}
-                                >
-                                    <option value="">ดูทุก BU</option>
-                                    {BU_LIST.map(bu => <option key={bu} value={bu}>{bu}</option>)}
-                                </select>
-                            )}
-                        </div>
-                        <div className="flex gap-2 w-full md:w-auto">
-                            <button 
-                                onClick={handleSaveData}
-                                className="flex-1 md:flex-none items-center justify-center px-5 py-2.5 bg-green-600 text-white rounded-lg hover:bg-green-700 transition font-medium shadow-sm"
-                            >
-                                <i className="fas fa-save mr-2"></i> บันทึกข้อมูล
-                            </button>
-                            <button 
-                                onClick={() => setShowAddForm(!showAddForm)}
-                                className="flex-1 md:flex-none items-center justify-center px-5 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition font-medium shadow-sm"
-                            >
-                                <i className="fas fa-user-plus mr-2"></i> เพิ่มรายชื่อ
-                            </button>
-                        </div>
-                    </div>
-
-                    {/* Add Guest Form */}
-                    {showAddForm && (
-                        <div className="bg-blue-50 rounded-xl p-4 md:p-6 border border-blue-100 shadow-inner">
-                            <h3 className="font-bold text-blue-800 mb-4 flex items-center"><i className="fas fa-user-plus mr-2"></i> เพิ่มรายชื่อหน้างาน</h3>
-                            <form onSubmit={handleAddGuest} className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                                <input 
-                                    type="text" placeholder="ชื่อ-นามสกุล *" required
-                                    className="border border-gray-300 rounded-lg p-2.5 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-                                    value={newGuest.name} onChange={e => setNewGuest({...newGuest, name: e.target.value})}
-                                />
-                                <input 
-                                    type="text" placeholder="ชื่อเล่น"
-                                    className="border border-gray-300 rounded-lg p-2.5 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-                                    value={newGuest.nickname} onChange={e => setNewGuest({...newGuest, nickname: e.target.value})}
-                                />
-                                <input 
-                                    type="text" placeholder="ตำแหน่ง"
-                                    className="border border-gray-300 rounded-lg p-2.5 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-                                    value={newGuest.position} onChange={e => setNewGuest({...newGuest, position: e.target.value})}
-                                />
-                                <div className="flex gap-2">
-                                    <button type="submit" className="flex-1 bg-blue-600 text-white rounded-lg p-2.5 font-medium hover:bg-blue-700 shadow-sm">ตกลง</button>
-                                    <button type="button" onClick={() => setShowAddForm(false)} className="px-4 bg-white border border-gray-300 text-gray-700 rounded-lg p-2.5 font-medium hover:bg-gray-50">ยกเลิก</button>
-                                </div>
-                            </form>
-                        </div>
-                    )}
-
-                    {/* Guest List Table */}
-                    <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-                        <div className="overflow-x-auto">
-                            <table className="w-full text-left border-collapse min-w-[800px]">
-                                <thead>
-                                    <tr className="bg-gray-800 text-white text-sm">
-                                        <th className="p-4 font-medium w-16 text-center">ลำดับ</th>
-                                        <th className="p-4 font-medium">ชื่อ-นามสกุล</th>
-                                        {role === 'admin' && !selectedBU && <th className="p-4 font-medium w-24 text-center">BU</th>}
-                                        <th className="p-4 font-medium w-32 text-center">สถานะ</th>
-                                        <th className="p-4 font-medium w-64">หมายเหตุ / แก้ไข</th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-gray-100">
-                                    {filteredGuests.length > 0 ? filteredGuests.map((guest, index) => (
-                                        <tr key={guest.id} className="hover:bg-blue-50/50 transition group">
-                                            <td className="p-4 text-gray-500 text-center">{index + 1}</td>
-                                            <td className="p-4">
-                                                <div className="font-semibold text-gray-800">{guest.name}</div>
-                                                <div className="text-sm text-gray-500 mt-1 flex items-center">
-                                                    {guest.nickname && <span className="bg-gray-100 px-2 py-0.5 rounded text-xs mr-2 text-gray-600">{guest.nickname}</span>}
-                                                    {guest.position}
-                                                </div>
-                                            </td>
-                                            {role === 'admin' && !selectedBU && (
-                                                <td className="p-4 text-center">
-                                                    <span className="px-2.5 py-1 bg-gray-100 text-gray-600 rounded-full text-xs font-semibold">{guest.bu}</span>
-                                                </td>
-                                            )}
-                                            <td className="p-4">
-                                                <div className="flex items-center justify-center gap-3">
-                                                    <button 
-                                                        onClick={() => toggleStatus(guest.id, 'checked')}
-                                                        className={`h-10 w-10 rounded-full flex items-center justify-center transition-all duration-200 ${guest.status === 'checked' ? 'bg-green-500 text-white shadow-lg shadow-green-200 scale-110' : 'bg-gray-100 text-gray-400 hover:bg-green-100 hover:text-green-600'}`}
-                                                        title="ถูกต้อง"
-                                                    >
-                                                        <i className="fas fa-check"></i>
-                                                    </button>
-                                                    <button 
-                                                        onClick={() => toggleStatus(guest.id, 'issue')}
-                                                        className={`h-10 w-10 rounded-full flex items-center justify-center transition-all duration-200 ${guest.status === 'issue' ? 'bg-red-500 text-white shadow-lg shadow-red-200 scale-110' : 'bg-gray-100 text-gray-400 hover:bg-red-100 hover:text-red-600'}`}
-                                                        title="ติดแก้ไข"
-                                                    >
-                                                        <i className="fas fa-times"></i>
-                                                    </button>
-                                                </div>
-                                            </td>
-                                            <td className="p-4">
-                                                <div className="relative">
-                                                    <input 
-                                                        type="text"
-                                                        placeholder="พิมพ์หมายเหตุ..."
-                                                        className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 bg-gray-50 focus:bg-white transition group-hover:border-gray-300"
-                                                        value={guest.note}
-                                                        onChange={(e) => updateNote(guest.id, e.target.value)}
-                                                    />
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    )) : (
-                                        <tr>
-                                            <td colSpan="5" className="p-12 text-center text-gray-400">
-                                                <i className="fas fa-search text-4xl mb-4 text-gray-200 block"></i>
-                                                ไม่มีข้อมูลรายชื่อที่คุณค้นหา
-                                            </td>
-                                        </tr>
-                                    )}
-                                </tbody>
-                            </table>
-                        </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-500 mb-1">ตำแหน่ง</label>
+                        <input type="text" id="editPosition" class="w-full p-2.5 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-400 focus:outline-none">
                     </div>
                 </div>
-            );
+                <div>
+                    <label class="block text-xs font-medium text-gray-500 mb-1">อีเมล</label>
+                    <input type="text" id="editEmail" class="w-full p-2.5 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-400 focus:outline-none">
+                </div>
+            </div>
+
+            <div class="flex justify-end space-x-3">
+                <button onclick="closeModal()" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg font-medium transition">ยกเลิก</button>
+                <button onclick="saveEdit()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition flex items-center">
+                    💾 บันทึกข้อมูล
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Alert Box -->
+    <div id="alertBox" class="fixed top-4 left-1/2 transform -translate-x-1/2 bg-white px-6 py-3 rounded-full shadow-lg border-l-4 z-50 hidden transition-all duration-300 flex items-center">
+        <span id="alertIcon" class="mr-2 text-lg"></span>
+        <span id="alertMessage" class="font-medium text-sm"></span>
+    </div>
+
+    <script>
+        // ลิงก์ API ของ Google Apps Script ของคุณ
+        const API_URL = "https://script.google.com/macros/s/AKfycbzK_RMLxI6yjCR-nBihBKHXliyG-5dXmcDcFnjakOWs1PYDlnuiXKhWFYeBFJyv16unBw/exec";
+        
+        let allData = [];
+        let currentRole = '';
+        let currentBU = '';
+
+        function showLoading() {
+            document.getElementById('loadingScreen').classList.remove('hidden');
         }
 
-        const root = ReactDOM.createRoot(document.getElementById('root'));
-        root.render(<App />);
+        function hideLoading() {
+            document.getElementById('loadingScreen').classList.add('hidden');
+        }
+
+        function showAlert(msg, type = 'success') {
+            const box = document.getElementById('alertBox');
+            const msgEl = document.getElementById('alertMessage');
+            const iconEl = document.getElementById('alertIcon');
+            
+            box.className = `fixed top-4 left-1/2 transform -translate-x-1/2 bg-white px-6 py-3 rounded-full shadow-lg border-l-4 z-50 transition-all duration-300 flex items-center translate-y-0 opacity-100`;
+            
+            if(type === 'error') {
+                box.classList.add('border-red-500', 'text-red-700');
+                iconEl.innerHTML = '❌';
+            } else if (type === 'warning') {
+                box.classList.add('border-orange-400', 'text-orange-700');
+                iconEl.innerHTML = '⚠️';
+            } else {
+                box.classList.add('border-green-500', 'text-green-700');
+                iconEl.innerHTML = '✅';
+            }
+            
+            msgEl.textContent = msg;
+            box.classList.remove('hidden');
+            
+            setTimeout(() => {
+                box.classList.add('hidden');
+            }, 3000);
+        }
+
+        // --- ระบบ Login ---
+        function loginAsAdmin() {
+            const user = document.getElementById('username').value;
+            const pass = document.getElementById('password').value;
+
+            if (user === 'admin_ther' && pass === '12345Ther') {
+                currentRole = 'admin';
+                document.getElementById('loginPage').classList.add('hidden');
+                document.getElementById('dashboardPage').classList.remove('hidden');
+                document.getElementById('adminHeader').classList.remove('hidden');
+                document.getElementById('viewStatus').innerHTML = '👑 มุมมอง: <b>ผู้ดูแลระบบ (Admin)</b> - สามารถเช็คอินและแก้ไขข้อมูลได้';
+                fetchData();
+            } else {
+                showAlert('Username หรือ Password ไม่ถูกต้อง!', 'error');
+            }
+        }
+
+        function loginAsUser() {
+            const bu = document.getElementById('buSelect').value;
+            if (!bu) {
+                showAlert('กรุณาเลือก BU ของท่าน', 'warning');
+                return;
+            }
+            currentRole = 'user';
+            currentBU = bu;
+            document.getElementById('loginPage').classList.add('hidden');
+            document.getElementById('dashboardPage').classList.remove('hidden');
+            document.getElementById('adminHeader').classList.add('hidden');
+            document.getElementById('viewStatus').innerHTML = `👀 มุมมอง: <b>ทั่วไป</b> (กำลังแสดงเฉพาะกลุ่ม: ${bu})`;
+            fetchData();
+        }
+
+        function logout() {
+            currentRole = '';
+            currentBU = '';
+            document.getElementById('username').value = '';
+            document.getElementById('password').value = '';
+            document.getElementById('buSelect').value = '';
+            
+            document.getElementById('dashboardPage').classList.add('hidden');
+            document.getElementById('loginPage').classList.remove('hidden');
+        }
+
+        // --- ดึงข้อมูลจาก Google Sheets ---
+        async function fetchData() {
+            showLoading();
+            try {
+                const response = await fetch(API_URL);
+                const result = await response.json();
+                if (result.status === 'success') {
+                    allData = result.data;
+                    renderTable();
+                } else {
+                    showAlert('ไม่สามารถดึงข้อมูลได้', 'error');
+                }
+            } catch (error) {
+                console.error('Error fetching data:', error);
+                showAlert('เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์', 'error');
+            }
+            hideLoading();
+        }
+
+        // --- แสดงผลตาราง ---
+        function renderTable() {
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '';
+            
+            let displayData = allData;
+            
+            // กรองข้อมูลถ้าเป็น User ธรรมดา
+            if (currentRole === 'user' && currentBU !== '') {
+                displayData = allData.filter(item => item.Company && item.Company.includes(currentBU));
+            }
+
+            if(displayData.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="text-center py-8 text-gray-500">ไม่มีข้อมูลรายชื่อในกลุ่มนี้</td></tr>`;
+                return;
+            }
+
+            displayData.forEach((person) => {
+                const tr = document.createElement('tr');
+                tr.className = 'border-b border-gray-100 hover:bg-gray-50 transition duration-150';
+                
+                // เช็คสถานะ (ค่าใน Google Sheets อาจมาเป็น boolean true/false หรือ string "TRUE")
+                const isCheckedStr = String(person.IsChecked).toUpperCase();
+                const isChecked = (isCheckedStr === 'TRUE');
+                
+                // จัดการเรื่อง Checkbox (ให้แสดงเช็คได้เฉพาะ Admin)
+                let statusHtml = '';
+                if (currentRole === 'admin') {
+                    statusHtml = `<input type="checkbox" ${isChecked ? 'checked' : ''} 
+                                  onchange="toggleCheckin(${person.rowNumber}, this.checked)"
+                                  class="w-5 h-5 text-blue-600 rounded border-gray-300 focus:ring-blue-500 cursor-pointer">`;
+                } else {
+                    statusHtml = isChecked ? '✅ เข้าร่วมแล้ว' : '<span class="text-gray-400">-</span>';
+                }
+
+                // ปุ่มจัดการ (เฉพาะ Admin)
+                let actionHtml = '';
+                if (currentRole === 'admin') {
+                    actionHtml = `
+                        <td class="p-3 text-center">
+                            <button onclick='openEditModal(${JSON.stringify(person).replace(/'/g, "&#39;")})' 
+                                class="bg-amber-100 text-amber-700 hover:bg-amber-200 px-3 py-1 rounded shadow-sm text-xs font-semibold transition">
+                                ✏️ แก้ไข
+                            </button>
+                        </td>
+                    `;
+                }
+
+                tr.innerHTML = `
+                    <td class="p-3">${statusHtml}</td>
+                    <td class="p-3 font-medium text-gray-700">${person.Company || '-'}</td>
+                    <td class="p-3 text-gray-800">${person.Name || '-'}</td>
+                    <td class="p-3 text-gray-600">${person.Nickname || '-'}</td>
+                    <td class="p-3 text-gray-600 text-xs">${person.Position || '-'}</td>
+                    <td class="p-3 text-gray-500 text-xs hidden md:table-cell">${person.Email || '-'}</td>
+                    ${actionHtml}
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // --- อัปเดตสถานะเช็คอินไป Google Sheets ---
+        async function toggleCheckin(rowNumber, isChecked) {
+            showLoading();
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        action: 'updateCheckin',
+                        rowNumber: rowNumber,
+                        isChecked: isChecked
+                    })
+                });
+                const result = await response.json();
+                if (result.status === 'success') {
+                    showAlert('บันทึกสถานะเรียบร้อย');
+                    // อัปเดตข้อมูลในตัวแปรทันทีโดยไม่ต้องโหลดใหม่ทั้งหมด
+                    const index = allData.findIndex(item => item.rowNumber === rowNumber);
+                    if(index !== -1) allData[index].IsChecked = isChecked;
+                }
+            } catch (error) {
+                showAlert('เกิดข้อผิดพลาดในการบันทึก', 'error');
+                fetchData(); // โหลดใหม่ถ้าพัง
+            }
+            hideLoading();
+        }
+
+        // --- ระบบแก้ไขข้อมูล (Admin) ---
+        function openEditModal(person) {
+            document.getElementById('editRowNumber').value = person.rowNumber;
+            document.getElementById('editCompany').value = person.Company || '';
+            document.getElementById('editName').value = person.Name || '';
+            document.getElementById('editNickname').value = person.Nickname || '';
+            document.getElementById('editPosition').value = person.Position || '';
+            document.getElementById('editEmail').value = person.Email || '';
+            
+            document.getElementById('editModal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('editModal').classList.add('hidden');
+        }
+
+        async function saveEdit() {
+            const rowNumber = parseInt(document.getElementById('editRowNumber').value);
+            const updatedData = {
+                action: 'editData',
+                rowNumber: rowNumber,
+                company: document.getElementById('editCompany').value,
+                name: document.getElementById('editName').value,
+                nickname: document.getElementById('editNickname').value,
+                position: document.getElementById('editPosition').value,
+                email: document.getElementById('editEmail').value
+            };
+
+            closeModal();
+            showLoading();
+
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    body: JSON.stringify(updatedData)
+                });
+                const result = await response.json();
+                
+                if (result.status === 'success') {
+                    showAlert('แก้ไขข้อมูลสำเร็จ');
+                    // อัปเดตข้อมูลในหน้าเว็บ
+                    const index = allData.findIndex(item => item.rowNumber === rowNumber);
+                    if(index !== -1) {
+                        allData[index].Company = updatedData.company;
+                        allData[index].Name = updatedData.name;
+                        allData[index].Nickname = updatedData.nickname;
+                        allData[index].Position = updatedData.position;
+                        allData[index].Email = updatedData.email;
+                        renderTable();
+                    }
+                }
+            } catch (error) {
+                showAlert('เกิดข้อผิดพลาดในการบันทึก', 'error');
+                fetchData();
+            }
+            hideLoading();
+        }
     </script>
 </body>
 </html>
