@@ -55,7 +55,7 @@
     <!-- Loading Screen -->
     <div id="loadingScreen" class="fixed inset-0 bg-white/80 backdrop-blur-sm z-50 flex flex-col justify-center items-center hidden">
         <div class="loader mb-4"></div>
-        <p class="text-lg font-semibold text-blue-600 animate-pulse">กำลังซิงค์ข้อมูลกับ Google Sheets...</p>
+        <p class="text-lg font-semibold text-blue-600 animate-pulse">กำลังประมวลผลข้อมูล...</p>
     </div>
 
     <!-- หน้า Login -->
@@ -66,7 +66,7 @@
 
             <!-- สำหรับผู้ใช้งานทั่วไป -->
             <div class="mb-8 p-6 bg-white/50 rounded-xl border border-gray-200">
-                <h2 class="text-lg font-semibold mb-4 text-gray-700">สำหรับผู้เข้าร่วมงานทั่วไป</h2>
+                <h2 class="text-lg font-semibold mb-4 text-gray-700">ตรวจสอบและเช็คอินสำหรับทีมงาน</h2>
                 <select id="buSelect" class="w-full p-3 rounded-lg border border-gray-300 mb-4 focus:ring-2 focus:ring-blue-400 focus:outline-none bg-white">
                     <option value="">-- กรุณาเลือก BU ของท่าน --</option>
                     <option value="BMT">BMT - บริษัท บิซ มอเตอร์ส จำกัด</option>
@@ -77,7 +77,7 @@
                     <option value="TRP">TRP - บริษัท ไทยรุ่ง พาร์ทเนอร์ส กรุ๊ป จำกัด</option>
                 </select>
                 <button onclick="loginAsUser()" class="w-full bg-blue-500 hover:bg-blue-600 text-white font-medium py-3 px-4 rounded-lg transition duration-200 shadow-md">
-                    เข้าดูรายชื่อ
+                    เข้าสู่ระบบเช็คอิน
                 </button>
             </div>
 
@@ -101,36 +101,43 @@
 
     <!-- หน้า Dashboard -->
     <div id="dashboardPage" class="max-w-6xl mx-auto hidden">
-        <div class="flex justify-between items-center mb-6">
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
             <div>
                 <h1 class="text-2xl md:text-3xl font-bold text-gray-800">รายชื่อผู้เข้าร่วมงาน</h1>
                 <p id="viewStatus" class="text-blue-600 font-medium mt-1"></p>
             </div>
-            <button onclick="logout()" class="bg-red-100 text-red-600 hover:bg-red-200 px-4 py-2 rounded-lg font-medium transition duration-200 flex items-center">
+            <button onclick="logout()" class="bg-red-100 text-red-600 hover:bg-red-200 px-4 py-2 rounded-lg font-medium transition duration-200 flex items-center shadow-sm">
                 <span class="mr-2">🚪</span> ออกจากระบบ
             </button>
         </div>
 
-        <div class="glass rounded-2xl p-4 md:p-6 overflow-hidden flex flex-col">
-            <div class="flex justify-between items-center mb-4">
+        <div class="glass rounded-2xl p-4 md:p-6 overflow-hidden flex flex-col shadow-sm">
+            <div class="flex flex-wrap justify-between items-center mb-4 gap-3">
                 <div class="flex space-x-2">
                     <button onclick="fetchData()" class="bg-emerald-50 text-emerald-600 hover:bg-emerald-100 border border-emerald-200 px-3 py-1.5 rounded-lg text-sm font-medium transition flex items-center">
                         🔄 รีเฟรชข้อมูล
                     </button>
+                    <!-- ปุ่มดาวน์โหลด CSV จะแสดงเฉพาะตอนเป็น Admin -->
+                    <button id="downloadBtn" onclick="downloadCSV()" class="bg-indigo-50 text-indigo-600 hover:bg-indigo-100 border border-indigo-200 px-3 py-1.5 rounded-lg text-sm font-medium transition flex items-center hidden">
+                        📥 ดาวน์โหลดไฟล์ CSV
+                    </button>
+                </div>
+                <div class="text-sm text-gray-500 bg-white/60 px-3 py-1.5 rounded-lg border border-gray-200">
+                    💡 ข้อมูลจะถูกบันทึกอัตโนมัติเมื่อท่านคลิกเลือกเช็คอินหรือบันทึกการแก้ไข
                 </div>
             </div>
 
-            <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse">
+            <div class="overflow-x-auto rounded-lg border border-gray-200">
+                <table class="w-full text-left border-collapse bg-white/50">
                     <thead>
-                        <tr class="bg-gray-100/50 text-gray-600 text-sm border-b border-gray-200">
-                            <th class="p-3 font-semibold rounded-tl-lg">สถานะ</th>
+                        <tr class="bg-gray-100/80 text-gray-600 text-sm border-b border-gray-200">
+                            <th class="p-3 font-semibold text-center w-20">เข้าร่วม</th>
                             <th class="p-3 font-semibold">BU</th>
                             <th class="p-3 font-semibold">ชื่อ-นามสกุล</th>
                             <th class="p-3 font-semibold">ชื่อเล่น</th>
-                            <th class="p-3 font-semibold">ตำแหน่ง</th>
-                            <th class="p-3 font-semibold hidden md:table-cell">อีเมล</th>
-                            <th id="adminHeader" class="p-3 font-semibold rounded-tr-lg hidden text-center">จัดการ (Admin)</th>
+                            <th class="p-3 font-semibold hidden md:table-cell">ตำแหน่ง</th>
+                            <th class="p-3 font-semibold hidden lg:table-cell">อีเมล</th>
+                            <th class="p-3 font-semibold text-center w-24">จัดการ</th>
                         </tr>
                     </thead>
                     <tbody id="tableBody" class="text-sm">
@@ -141,7 +148,7 @@
         </div>
     </div>
 
-    <!-- Modal สำหรับแก้ไขข้อมูล (เห็นเฉพาะ Admin) -->
+    <!-- Modal สำหรับแก้ไขข้อมูล (เห็นทั้ง Admin และ User) -->
     <div id="editModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-40 hidden flex justify-center items-center p-4">
         <div class="bg-white rounded-2xl p-6 w-full max-w-md shadow-2xl transform transition-all">
             <h2 class="text-xl font-bold mb-4 text-gray-800 border-b pb-2">✏️ แก้ไขข้อมูลผู้เข้าร่วม</h2>
@@ -174,8 +181,8 @@
 
             <div class="flex justify-end space-x-3">
                 <button onclick="closeModal()" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg font-medium transition">ยกเลิก</button>
-                <button onclick="saveEdit()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition flex items-center">
-                    💾 บันทึกข้อมูล
+                <button onclick="saveEdit()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition flex items-center shadow-md">
+                    💾 บันทึกการแก้ไข
                 </button>
             </div>
         </div>
@@ -189,7 +196,7 @@
 
     <script>
         // ลิงก์ API ของ Google Apps Script ของคุณ
-       const API_URL = "https://script.google.com/macros/s/AKfycbw33VJih32-ljswr5tVsTQvXAmZtBIjmuSqH-yzBFZ8g380g383H1sBdJ9PmowqUbjtUw/exec";
+        const API_URL = "https://script.google.com/macros/s/AKfycbw33VJih32-ljswr5tVsTQvXAmZtBIjmuSqH-yzBFZ8g380g383H1sBdJ9PmowqUbjtUw/exec";
         
         let allData = [];
         let currentRole = '';
@@ -238,8 +245,8 @@
                 currentRole = 'admin';
                 document.getElementById('loginPage').classList.add('hidden');
                 document.getElementById('dashboardPage').classList.remove('hidden');
-                document.getElementById('adminHeader').classList.remove('hidden');
-                document.getElementById('viewStatus').innerHTML = '👑 มุมมอง: <b>ผู้ดูแลระบบ (Admin)</b> - สามารถเช็คอินและแก้ไขข้อมูลได้';
+                document.getElementById('downloadBtn').classList.remove('hidden'); // โชว์ปุ่มโหลด CSV
+                document.getElementById('viewStatus').innerHTML = '👑 มุมมอง: <b>ผู้ดูแลระบบ (Admin)</b> - แสดงข้อมูลทั้งหมด';
                 fetchData();
             } else {
                 showAlert('Username หรือ Password ไม่ถูกต้อง!', 'error');
@@ -256,8 +263,8 @@
             currentBU = bu;
             document.getElementById('loginPage').classList.add('hidden');
             document.getElementById('dashboardPage').classList.remove('hidden');
-            document.getElementById('adminHeader').classList.add('hidden');
-            document.getElementById('viewStatus').innerHTML = `👀 มุมมอง: <b>ทั่วไป</b> (กำลังแสดงเฉพาะกลุ่ม: ${bu})`;
+            document.getElementById('downloadBtn').classList.add('hidden'); // ซ่อนปุ่มโหลด CSV
+            document.getElementById('viewStatus').innerHTML = `👥 มุมมอง: <b>ทีมงาน</b> (กำลังแสดงและจัดการเฉพาะกลุ่ม: ${bu})`;
             fetchData();
         }
 
@@ -312,41 +319,31 @@
                 const tr = document.createElement('tr');
                 tr.className = 'border-b border-gray-100 hover:bg-gray-50 transition duration-150';
                 
-                // เช็คสถานะ (ค่าใน Google Sheets อาจมาเป็น boolean true/false หรือ string "TRUE")
+                // เช็คสถานะ
                 const isCheckedStr = String(person.IsChecked).toUpperCase();
                 const isChecked = (isCheckedStr === 'TRUE');
                 
-                // จัดการเรื่อง Checkbox (ให้แสดงเช็คได้เฉพาะ Admin)
-                let statusHtml = '';
-                if (currentRole === 'admin') {
-                    statusHtml = `<input type="checkbox" ${isChecked ? 'checked' : ''} 
-                                  onchange="toggleCheckin(${person.rowNumber}, this.checked)"
-                                  class="w-5 h-5 text-blue-600 rounded border-gray-300 focus:ring-blue-500 cursor-pointer">`;
-                } else {
-                    statusHtml = isChecked ? '✅ เข้าร่วมแล้ว' : '<span class="text-gray-400">-</span>';
-                }
+                // ตอนนี้ทั้ง User และ Admin สามารถเช็คอินได้
+                const statusHtml = `<input type="checkbox" ${isChecked ? 'checked' : ''} 
+                              onchange="toggleCheckin(${person.rowNumber}, this.checked)"
+                              class="w-6 h-6 text-blue-600 rounded border-gray-300 focus:ring-blue-500 cursor-pointer shadow-sm">`;
 
-                // ปุ่มจัดการ (เฉพาะ Admin)
-                let actionHtml = '';
-                if (currentRole === 'admin') {
-                    actionHtml = `
-                        <td class="p-3 text-center">
-                            <button onclick='openEditModal(${JSON.stringify(person).replace(/'/g, "&#39;")})' 
-                                class="bg-amber-100 text-amber-700 hover:bg-amber-200 px-3 py-1 rounded shadow-sm text-xs font-semibold transition">
-                                ✏️ แก้ไข
-                            </button>
-                        </td>
-                    `;
-                }
+                // ปุ่มจัดการ ก็เปิดให้ทุกคนที่เข้ามาหน้านี้กดได้
+                const actionHtml = `
+                    <button onclick='openEditModal(${JSON.stringify(person).replace(/'/g, "&#39;")})' 
+                        class="bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200 px-3 py-1 rounded shadow-sm text-xs font-semibold transition">
+                        ✏️ แก้ไข
+                    </button>
+                `;
 
                 tr.innerHTML = `
-                    <td class="p-3">${statusHtml}</td>
+                    <td class="p-3 text-center">${statusHtml}</td>
                     <td class="p-3 font-medium text-gray-700">${person.Company || '-'}</td>
                     <td class="p-3 text-gray-800">${person.Name || '-'}</td>
                     <td class="p-3 text-gray-600">${person.Nickname || '-'}</td>
-                    <td class="p-3 text-gray-600 text-xs">${person.Position || '-'}</td>
-                    <td class="p-3 text-gray-500 text-xs hidden md:table-cell">${person.Email || '-'}</td>
-                    ${actionHtml}
+                    <td class="p-3 text-gray-600 text-xs hidden md:table-cell">${person.Position || '-'}</td>
+                    <td class="p-3 text-gray-500 text-xs hidden lg:table-cell">${person.Email || '-'}</td>
+                    <td class="p-3 text-center">${actionHtml}</td>
                 `;
                 tbody.appendChild(tr);
             });
@@ -366,19 +363,18 @@
                 });
                 const result = await response.json();
                 if (result.status === 'success') {
-                    showAlert('บันทึกสถานะเรียบร้อย');
-                    // อัปเดตข้อมูลในตัวแปรทันทีโดยไม่ต้องโหลดใหม่ทั้งหมด
+                    showAlert('บันทึกการเช็คอินเรียบร้อย');
                     const index = allData.findIndex(item => item.rowNumber === rowNumber);
                     if(index !== -1) allData[index].IsChecked = isChecked;
                 }
             } catch (error) {
-                showAlert('เกิดข้อผิดพลาดในการบันทึก', 'error');
-                fetchData(); // โหลดใหม่ถ้าพัง
+                showAlert('เกิดข้อผิดพลาดในการบันทึก กรุณาลองใหม่', 'error');
+                fetchData();
             }
             hideLoading();
         }
 
-        // --- ระบบแก้ไขข้อมูล (Admin) ---
+        // --- ระบบแก้ไขข้อมูล ---
         function openEditModal(person) {
             document.getElementById('editRowNumber').value = person.rowNumber;
             document.getElementById('editCompany').value = person.Company || '';
@@ -417,8 +413,8 @@
                 const result = await response.json();
                 
                 if (result.status === 'success') {
-                    showAlert('แก้ไขข้อมูลสำเร็จ');
-                    // อัปเดตข้อมูลในหน้าเว็บ
+                    showAlert('อัปเดตข้อมูลสำเร็จ');
+                    // อัปเดตข้อมูลในหน้าเว็บโดยไม่ต้องโหลดใหม่
                     const index = allData.findIndex(item => item.rowNumber === rowNumber);
                     if(index !== -1) {
                         allData[index].Company = updatedData.company;
@@ -430,10 +426,46 @@
                     }
                 }
             } catch (error) {
-                showAlert('เกิดข้อผิดพลาดในการบันทึก', 'error');
+                showAlert('เกิดข้อผิดพลาดในการบันทึก กรุณาลองใหม่', 'error');
                 fetchData();
             }
             hideLoading();
+        }
+
+        // --- ฟังก์ชันดาวน์โหลดเป็นไฟล์ CSV (เฉพาะ Admin) ---
+        function downloadCSV() {
+            if (allData.length === 0) {
+                showAlert('ไม่มีข้อมูลสำหรับดาวน์โหลด', 'warning');
+                return;
+            }
+
+            // ใส่ \uFEFF (BOM) เพื่อให้ Excel อ่านภาษาไทยได้ถูกต้อง
+            let csvContent = "\uFEFFสถานะ,BU,ชื่อ-นามสกุล,ชื่อเล่น,ตำแหน่ง,อีเมล\n";
+            
+            allData.forEach(row => {
+                const isCheckedStr = String(row.IsChecked).toUpperCase() === 'TRUE' ? 'เข้าร่วมแล้ว' : 'ยังไม่เข้าร่วม';
+                
+                // ใช้เครื่องหมายคำพูดครอบกันกรณีมีลูกน้ำในข้อมูล
+                const company = `"${row.Company || ''}"`;
+                const name = `"${row.Name || ''}"`;
+                const nickname = `"${row.Nickname || ''}"`;
+                const position = `"${row.Position || ''}"`;
+                const email = `"${row.Email || ''}"`;
+
+                csvContent += `${isCheckedStr},${company},${name},${nickname},${position},${email}\n`;
+            });
+
+            // สร้างไฟล์และสั่งดาวน์โหลด
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.setAttribute("href", url);
+            link.setAttribute("download", "สรุปรายชื่อผู้เข้าร่วมงานเกษียณ.csv");
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            showAlert('เริ่มดาวน์โหลดไฟล์ CSV แล้ว');
         }
     </script>
 </body>
